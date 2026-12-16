@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>EEW UI Test</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&family=Rajdhani:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Dynamic variables for intensity UI (Overwritten by JS) */
+            --si-color: #ff9800; 
+            --si-bg-dark: rgba(255, 152, 0, 0.15); 
+            --si-text-color: #ffffff;
+            
+            --mmi-color: #ffeb3b;
+            --mmi-bg-light: rgba(255, 235, 59, 0.25);
+
+            /* Dynamic variables for the top alert bar (Overwritten by JS) */
+            --top-bg: rgba(255, 36, 0, 0.25);
+            --top-border: #ff2400;
+            --top-glow: 0 0 6px #ff2400;
+
+            /* Dynamic colors for Magnitude and Depth */
+            --mag-color: #ff2400;
+            --depth-color: #ffffff;
+            
+            /* Glows */
+            --glow-strong-si: 0 0 10px var(--si-color), 0 0 20px var(--si-color);
+            --glow-strong-mmi: 0 0 10px var(--mmi-color), 0 0 20px var(--mmi-color);
+            --glow-soft-text: 0 0 6px var(--si-color);
+        }
+
+        body {
+            background-color: #1a1a1a;
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            box-sizing: border-box;
+            color: #ffffff;
+            font-family: 'Noto Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            gap: 40px; 
+        }
+
+        #eew-panel {
+            width: 450px; 
+            background-color: #050505;
+            border-radius: 12px;
+            border: 2px solid var(--si-color);
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.8), inset 0 0 20px var(--si-bg-dark);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* --- TOP HEADER ROW --- */
+        .eew-top-bar {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--top-border);
+            background: var(--top-bg);
+            letter-spacing: 1px;
+            text-shadow: var(--top-glow);
+            transition: all 0.3s ease;
+            z-index: 2; /* Keep above overlay */
+        }
+        .eew-revision {
+            opacity: 0.7;
+            font-weight: 400;
+            margin-left: 5px;
+            text-shadow: none; 
+        }
+
+        /* --- CONTENT WRAPPER (For Overlay) --- */
+        #eew-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+
+        /* --- IDLE OVERLAY --- */
+        #idle-overlay {
+            position: absolute;
+            top: 0; 
+            left: 0; 
+            right: 0; 
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5); /* 50% Black Screen */
+            backdrop-filter: blur(3px); /* Soft blur to make text readable over the UI */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            font-weight: 400; /* Unbolded */
+            color: #ffffff;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        /* --- MAIN EPICENTER / INTENSITY ROW --- */
+        .eew-main-row {
+            display: flex;
+            min-height: 100px;
+            border-bottom: 1px solid var(--si-color);
+            background-color: var(--si-bg-dark);
+            transition: all 0.3s ease;
+        }
+
+        .epicenter-section {
+            flex-grow: 1;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .epicenter-name {
+            font-size: 34px; 
+            font-weight: 400; 
+            text-shadow: var(--glow-soft-text); 
+            line-height: 1.1; 
+            transition: all 0.3s ease;
+        }
+
+        /* --- DIAGONAL INTENSITY BOX --- */
+        .intensity-section {
+            width: 100px; 
+            min-width: 100px;
+            position: relative;
+            background: linear-gradient(to bottom right, transparent 0%, transparent 50%, var(--mmi-bg-light) 50%, var(--mmi-bg-light) 100%);
+            transition: background 0.3s ease;
+        }
+
+        .si-box {
+            position: absolute;
+            top: 28%;
+            left: 28%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .mmi-box {
+            position: absolute;
+            top: 72%;
+            left: 72%;
+            transform: translate(-50%, -50%);
+        }
+
+        .si-val {
+            font-family: 'Bahnschrift', 'Bahnschrift Condensed', sans-serif;
+            font-weight: 700; 
+            font-stretch: condensed;
+            font-size: 50px; 
+            line-height: 1;
+            color: var(--si-text-color);
+            text-shadow: var(--glow-strong-si);
+            font-style: italic;
+            transform: skewX(-8deg); 
+            display: inline-block;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        /* JQuake Style Modifiers (+ and -) */
+        .si-mod {
+            font-size: 0.75em;
+            position: relative;
+            top: -0.34em;
+            margin-left: -2px;
+            display: inline-block;
+        }
+
+        .mmi-val {
+            font-family: 'Bahnschrift', 'Bahnschrift Condensed', sans-serif;
+            font-weight: 700; 
+            font-stretch: condensed;
+            line-height: 1;
+            color: #fff;
+            text-shadow: var(--glow-strong-mmi);
+            font-style: italic;
+            transform: skewX(-8deg); 
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        /* --- BOTTOM AREA --- */
+        .eew-bottom-area {
+            flex-grow: 1;
+            padding: 15px 15px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background-color: #050505;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+        }
+        
+        .detail-value {
+            font-size: 24px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 400; 
+            color: #ddd;
+        }
+        .detail-value sub {
+            font-size: 0.6em;
+            color: #888;
+            font-style: italic;
+            font-family: 'Noto Sans', sans-serif;
+            margin-right: 4px;
+        }
+
+        /* Independent Gradient Text Variables */
+        .mag-color {
+            color: var(--mag-color);
+            text-shadow: 0 0 5px var(--mag-color);
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .depth-color {
+            color: var(--depth-color);
+            text-shadow: 0 0 5px var(--depth-color);
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .disclaimer-text {
+            position: absolute;
+            bottom: 6px;
+            right: 10px;
+            font-size: 8px;
+            color: #444;
+            text-align: right;
+            max-width: 150px;
+            line-height: 1.2;
+        }
+
+        /* --- TEMPORARY SLIDER STYLES --- */
+        .slider-container {
+            width: 450px;
+            background: #111;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 11px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .slider-group span {
+            color: #fff;
+            font-weight: bold;
+        }
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="eew-panel">
+        <div class="eew-top-bar">
+            <span id="alert-type">EEW (Advisory)</span> <span class="eew-revision">| Revision #1</span>
+        </div>
+
+        <div id="eew-content">
+            <!-- Overlay that displays during Idle -->
+            <div id="idle-overlay">No shaking detected</div>
+            
+            <div class="eew-main-row">
+                <div class="epicenter-section">
+                    <!-- Text wrapping is now allowed here -->
+                    <div class="epicenter-name">Southwest off the Coast of Tokyo Bay</div>
+                </div>
+    
+                <div class="intensity-section">
+                    <div class="si-box">
+                        <span class="si-val" id="si-display">4</span>
+                    </div>
+                    <div class="mmi-box">
+                        <span class="mmi-val" id="mmi-display">V</span>
+                    </div>
+                </div>
+            </div>
+    
+            <div class="eew-bottom-area">
+                <div class="detail-item">
+                    <span class="detail-value">M<sub>w</sub><span id="mag-display" class="mag-color">6.2</span></span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-value"><span id="depth-display" class="depth-color">30</span><span id="depth-unit"> km</span></span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-value" style="font-size: 16px; color: #bbb;">2026/09/16 14:32:05 JST</span>
+                </div>
+                <div class="disclaimer-text">
+                    *MMI is estimated<br>and not accurate.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEMPORARY SLIDER CONTROLS -->
+    <div class="slider-container">
+        <div class="slider-group">
+            <label>Test Intensity (0 to 7, Unknown)</label>
+            <!-- Start slider at 10 (Unknown) to preview the overlay on load -->
+            <input type="range" id="intensity-slider" min="0" max="10" value="10">
+        </div>
+        <div class="slider-group">
+            <label>Test Magnitude <span id="mag-slider-val">6.2</span></label>
+            <input type="range" id="mag-slider" min="10" max="95" value="62">
+        </div>
+        <div class="slider-group">
+            <label>Test Depth <span id="depth-slider-val">30 km</span></label>
+            <input type="range" id="depth-slider" min="0" max="700" value="30">
+        </div>
+    </div>
+
+    <script>
+        // Data and Core Elements
+        const root = document.documentElement;
+        const siDisplay = document.getElementById('si-display');
+        const mmiDisplay = document.getElementById('mmi-display');
+        const alertType = document.getElementById('alert-type');
+        const idleOverlay = document.getElementById('idle-overlay');
+
+        const magDisplay = document.getElementById('mag-display');
+        const depthDisplay = document.getElementById('depth-display');
+        const depthUnit = document.getElementById('depth-unit');
+        const magSliderVal = document.getElementById('mag-slider-val');
+        const depthSliderVal = document.getElementById('depth-slider-val');
+
+        const intensitySlider = document.getElementById('intensity-slider');
+        const magSlider = document.getElementById('mag-slider');
+        const depthSlider = document.getElementById('depth-slider');
+
+        // Color Math functions for Gradients
+        function hexToRgb(hex) {
+            let shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+            hex = hex.replace(shorthandRegex, function(m, r, g, b) { return r + r + g + g + b + b; });
+            let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : null;
+        }
+
+        function lerpColor(c1, c2, factor) {
+            const rgb1 = hexToRgb(c1);
+            const rgb2 = hexToRgb(c2);
+            const r = Math.round(rgb1.r + factor * (rgb2.r - rgb1.r));
+            const g = Math.round(rgb1.g + factor * (rgb2.g - rgb1.g));
+            const b = Math.round(rgb1.b + factor * (rgb2.b - rgb1.b));
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        // Intensity Configuration
+        const intensityData = [
+            { si: '0', mmi: 'I', siCol: '#aaaaaa', mmiCol: '#cccccc' },
+            { si: '1', mmi: 'II', siCol: '#2196f3', mmiCol: '#64b5f6' },
+            { si: '2', mmi: 'III', siCol: '#00acc1', mmiCol: '#4dd0e1' },
+            { si: '3', mmi: 'IV', siCol: '#4caf50', mmiCol: '#4fc3f7' }, 
+            { si: '4', mmi: 'V', siCol: '#ffeb3b', mmiCol: '#4caf50' },
+            { si: '5-', mmi: 'VI', siCol: '#ff9800', mmiCol: '#ffeb3b' },
+            { si: '5+', mmi: 'VII', siCol: '#f57c00', mmiCol: '#ffb74d' },
+            { si: '6-', mmi: 'VIII', siCol: '#f44336', mmiCol: '#ff7043' },
+            { si: '6+', mmi: 'IX', siCol: '#d81b60', mmiCol: '#f44336' },
+            { si: '7', mmi: 'X', siCol: '#6a1b9a', mmiCol: '#b71c1c', txtCol: '#ffeb3b' }, 
+            { si: '?', mmi: '?', siCol: '#555555', mmiCol: '#777777' } 
+        ];
+
+        // Gradient Calculation Functions
+        function getMagColor(mag) {
+            const stops = [
+                { val: 1.0, col: '#00ffff' }, 
+                { val: 3.0, col: '#4caf50' }, 
+                { val: 5.0, col: '#ffeb3b' }, 
+                { val: 6.0, col: '#ff2400' }, 
+                { val: 7.0, col: '#e91e63' }, 
+                { val: 8.0, col: '#9c27b0' }, 
+                { val: 9.0, col: '#1a237e' }  
+            ];
+            if (mag <= stops[0].val) return stops[0].col;
+            if (mag >= stops[stops.length-1].val) return stops[stops.length-1].col;
+            
+            for (let i = 0; i < stops.length - 1; i++) {
+                if (mag >= stops[i].val && mag <= stops[i+1].val) {
+                    const factor = (mag - stops[i].val) / (stops[i+1].val - stops[i].val);
+                    return lerpColor(stops[i].col, stops[i+1].col, factor);
+                }
+            }
+            return '#ffffff';
+        }
+
+        function getDepthColor(depth) {
+            const stops = [
+                { val: 0, col: '#ffffff' },   
+                { val: 100, col: '#ffffff' }, 
+                { val: 500, col: '#888888' }, 
+                { val: 700, col: '#5c6bc0' }  
+            ];
+            if (depth <= stops[0].val) return stops[0].col;
+            if (depth >= stops[stops.length-1].val) return stops[stops.length-1].col;
+            
+            for (let i = 0; i < stops.length - 1; i++) {
+                if (depth >= stops[i].val && depth <= stops[i+1].val) {
+                    const factor = (depth - stops[i].val) / (stops[i+1].val - stops[i].val);
+                    return lerpColor(stops[i].col, stops[i+1].col, factor);
+                }
+            }
+            return '#ffffff';
+        }
+
+        function hexToRgba(hex, alpha) {
+            let rgb = hexToRgb(hex);
+            return rgb ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})` : 'rgba(0,0,0,0)';
+        }
+
+        // Update UI Logic
+        function updateUI() {
+            // Intensity Data
+            const data = intensityData[intensitySlider.value];
+            const siVal = data.si;
+            const mmiVal = data.mmi;
+            
+            // Format Shindo Modifiers (+ / -) for JQuake Style
+            if (siVal === '?') {
+                siDisplay.innerHTML = '?';
+            } else {
+                let match = siVal.match(/^(\d)([\+\-]?)$/);
+                if (match && match[2]) {
+                    siDisplay.innerHTML = `${match[1]}<span class="si-mod">${match[2]}</span>`;
+                } else {
+                    siDisplay.innerHTML = siVal;
+                }
+            }
+            
+            // Render MMI Text
+            mmiDisplay.innerText = mmiVal;
+
+            // Handle dynamic font size scaling for long Roman Numerals (e.g. VIII, VII)
+            if (mmiVal.length >= 4) {
+                mmiDisplay.style.fontSize = '34px';
+            } else if (mmiVal.length === 3) {
+                mmiDisplay.style.fontSize = '40px';
+            } else {
+                mmiDisplay.style.fontSize = '50px';
+            }
+
+            // Top Bar States & Overlay Toggle
+            let topBg, topBorder, topGlow;
+            
+            if (siVal === '?') { 
+                alertType.innerText = 'EEW (Idle)';
+                topBg = 'rgba(128, 128, 128, 0.2)';
+                topBorder = '#888888';
+                topGlow = '0 0 6px #888888';
+                
+                // Show Idle Overlay
+                idleOverlay.style.opacity = '1';
+                idleOverlay.style.pointerEvents = 'all';
+            } else { 
+                if (['0', '1', '2'].includes(siVal)) { 
+                    alertType.innerText = 'EEW (Forecast)';
+                    topBg = 'rgba(33, 150, 243, 0.2)';
+                    topBorder = '#2196f3';
+                    topGlow = '0 0 6px #2196f3';
+                } else if (['3', '4'].includes(siVal)) { 
+                    alertType.innerText = 'EEW (Advisory)';
+                    topBg = 'rgba(255, 235, 59, 0.2)';
+                    topBorder = '#ffeb3b';
+                    topGlow = '0 0 6px #ffeb3b';
+                } else { 
+                    alertType.innerText = 'EEW (Warning)';
+                    topBg = 'rgba(255, 36, 0, 0.25)'; 
+                    topBorder = '#ff2400';
+                    topGlow = '0 0 6px #ff2400';
+                }
+                
+                // Hide Idle Overlay
+                idleOverlay.style.opacity = '0';
+                idleOverlay.style.pointerEvents = 'none';
+            }
+
+            // Update Panel Variables
+            root.style.setProperty('--top-bg', topBg);
+            root.style.setProperty('--top-border', topBorder);
+            root.style.setProperty('--top-glow', topGlow);
+            root.style.setProperty('--si-color', data.siCol);
+            root.style.setProperty('--si-bg-dark', hexToRgba(data.siCol, 0.15));
+            root.style.setProperty('--si-text-color', data.txtCol ? data.txtCol : '#ffffff');
+            root.style.setProperty('--mmi-color', data.mmiCol);
+            root.style.setProperty('--mmi-bg-light', hexToRgba(data.mmiCol, 0.25));
+
+            // Magnitude
+            let currentMag = (magSlider.value / 10).toFixed(1);
+            magDisplay.innerText = currentMag;
+            magSliderVal.innerText = currentMag;
+            root.style.setProperty('--mag-color', getMagColor(parseFloat(currentMag)));
+
+            // Depth
+            let currentDepth = depthSlider.value;
+            if (currentDepth === "0") {
+                depthDisplay.innerText = "Shallow";
+                depthUnit.style.display = "none";
+                depthSliderVal.innerText = "Shallow";
+            } else {
+                depthDisplay.innerText = currentDepth;
+                depthUnit.style.display = "inline";
+                depthSliderVal.innerText = currentDepth + " km";
+            }
+            root.style.setProperty('--depth-color', getDepthColor(parseInt(currentDepth)));
+        }
+
+        // Attach listeners
+        intensitySlider.addEventListener('input', updateUI);
+        magSlider.addEventListener('input', updateUI);
+        depthSlider.addEventListener('input', updateUI);
+        
+        // Initial Draw
+        updateUI();
+    </script>
+</body>
+</html>

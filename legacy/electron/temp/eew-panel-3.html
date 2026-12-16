@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EEW Real-time Panel — Shindo Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* Every pixel value below is lifted from the Figma SVG exports
+   (344x624 artboard, frame rect 320x600 @ 12,6).                     */
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:#0b0f14;color:#e8ecef;font-family:'Inter',system-ui,sans-serif;
+  display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:flex-start;padding:36px 20px}
+.num{font-style:italic;font-weight:300}
+/* digit and sign are two separate elements */
+.dg{display:inline-block;width:.62em;text-align:center}          /* fixed slot: "1" gets equal margin left/right */
+.sg{display:inline-block;font-style:italic;font-weight:400;font-size:.7em;line-height:1;
+  position:relative;top:-.375em;margin-left:-0.2em}                  /* small, raised, independent of the digit */
+
+/* ───────── frame ───────── */
+.phone{width:320px;height:600px;padding:13px 12px 12px;background:#203040;border-radius:30px;
+  box-shadow:0 6px 12px rgba(0,0,0,.25);position:relative;flex-shrink:0}
+
+/* ───────── card 1 ───────── */
+.card1{
+  --bg:#333;--bd:#6E6E6E;--ttl:#D0D0D0;
+  position:relative;width:296px;height:144px;border-radius:18px;background:var(--bg);
+  border:1px solid var(--bd);overflow:hidden;
+  box-shadow:0 4px 4px rgba(0,0,0,.25);margin-bottom:7px}
+.card1[data-tier=forecast]{--bg:#12305A;--bd:#2E62C8;--ttl:#7C98D6}
+.card1[data-tier=advisory]{--bg:#4A400E;--bd:#C9A400;--ttl:#D9C458}
+.card1[data-tier=warning] {--bg:#4D1010;--bd:#A02323;--ttl:#E07C7C}
+
+.c1-title{height:16px;margin:-1px -1px 0;background:rgba(0,0,0,.5);display:flex;justify-content:space-between;
+  align-items:center;padding:1px 13px 0 14px;font-size:11px;font-weight:400;color:var(--ttl)}
+.c1-title .rev b{font-size:13px;position:relative;bottom:1px;font-weight:400;vertical-align:-1px}
+
+.c1-status{position:relative;height:44px;margin:0 -1px;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);
+  background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:11px;font-weight:500;padding:0 50px 0 14px;overflow:hidden}
+.card1[data-tier]:not([data-tier=idle]) .c1-status{background:var(--sc);justify-content:flex-start;
+  font-size:14px;font-weight:700;color:#fff;padding:0 50px 0 14px;text-align:left;
+  /* stacked stroke + drop shadow on the name */
+  text-shadow:0 0 1px #000,0 0 1px #000,0 1px 1px rgba(0,0,0,.9),0 2px 3px rgba(0,0,0,.65),0 3px 8px rgba(0,0,0,.45)}
+
+.c1-mag{height:21px;margin:0 -1px;border-bottom:1px solid var(--bd);background:rgba(0,0,0,.5);
+  display:flex;align-items:center;padding:0 0 0 5px;font-size:10px;gap:3px;white-space:nowrap}
+.c1-mag .n{font-size:14px;position:relative;bottom:2px;font-weight:400}
+.c1-mag .m{color:rgba(255,0,0,.5);mix-blend-mode:normal}
+.c1-mag .d{color:rgba(0,255,234,.68)}
+.c1-mag .pipe{font-size:15px;font-weight:300;margin:0 4px 0 3px;opacity:.9}
+.c1-mag .m,.c1-mag .d{filter:brightness(1)}
+.card1 .c1-mag .m{color:#FF8080}.card1 .c1-mag .d{color:#52FFF1}
+
+.c1-desc{font-size:10px;line-height:13px;padding:0 10px 0 4px;color:#fff}
+.c1-time{position:absolute;right:11px;bottom:5px;font-size:10px;line-height:12px;color:#fff}
+
+/* corner badge in the status row (44x44, split on the anti-diagonal) */
+.hb{position:absolute;right:0;top:0;width:44px;height:44px}
+.badge .tri,.hb .tri{position:absolute;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.card1[data-tier=idle] .hb .tri{background:rgba(0,0,0,.5)}
+.card1[data-tier=idle] .hb .t{display:none}
+.hb{text-shadow:none}
+.t{position:absolute;line-height:24px;font-size:20px;font-style:italic;font-weight:300;white-space:nowrap;text-shadow:none}
+.t.s{left:8px;top:2px}
+/* MMI: centered slot (same idea as .dg), font size switches by length */
+.t.m{right:0;bottom:2px;width:28px;display:flex;justify-content:center;color:#000}
+.t.m.sm{font-size:16px;line-height:16px;bottom:7px}
+.hb .t.s{left:6px;top:-1px}.hb .t.m{right:0;width:26px;bottom:0}.hb .t.m.sm{bottom:5px}
+
+/* ───────── card 2 ───────── */
+.card2{display:none;width:296px;height:424px;border-radius:18px;background:#182430;overflow:hidden;
+  box-shadow:0 4px 4px rgba(0,0,0,.25);position:relative}
+.card2.show{display:block}
+.c2-title{height:30px;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:400}
+.c2-body{padding:6px}
+.maxrow{height:55px;border-radius:18px;background:#101820;display:flex;align-items:center;
+  justify-content:space-between;padding:0 4px 0 24px;margin-bottom:6px;overflow:visible}
+.maxrow .lbl{font-size:20px;font-weight:500;letter-spacing:-.1px}
+.badge{position:relative;width:51px;height:51px;border-radius:15px;overflow:hidden;flex-shrink:0}
+.maxwrap{border-radius:15px;flex-shrink:0}
+.badge .t.s{left:8px;top:2px}
+.rrow{display:flex;align-items:center;height:42px;margin-bottom:6px}
+.rtile{width:42px;height:42px;border-radius:15px;display:flex;align-items:center;justify-content:center;
+  font-size:32px;line-height:42px;flex-shrink:0}
+.rname{margin-left:7px;font-size:24px;font-weight:400;letter-spacing:-.2px}
+
+/* ───────── controls ───────── */
+.controls{width:360px;background:#151b23;border:1px solid #ffffff14;border-radius:16px;padding:20px 22px 24px}
+.controls h2{font-size:16px;font-weight:600;margin-bottom:4px}
+.hint{font-size:12.5px;color:#9aa5ad;margin-bottom:18px;line-height:1.45}
+.sl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.sl .big{font-size:26px}.sl .mmi{font-size:13px;color:#9aa5ad}
+.pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:10px;border-radius:6px;margin:10px 0 6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #111;cursor:pointer;margin-top:0}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #111;cursor:pointer}
+.ticks{display:flex;justify-content:space-between;font-size:10.5px;color:#6f7a82;padding:0 2px;margin-bottom:20px}
+.controls h3{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#9aa5ad;margin:0 0 8px}
+.sw{display:flex;flex-wrap:wrap;margin-bottom:16px}
+.sw div{display:flex;align-items:center;font-size:11px;background:#0a0f14;border-radius:8px;padding:4px 8px 4px 5px;color:#c9d0d5;margin:0 6px 6px 0}
+.sw i{width:14px;height:14px;border-radius:4px;margin-right:5px}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="card1" id="card1" data-tier="idle">
+    <div class="c1-title"><span>EEW <span id="mode">(???)</span></span><span class="rev">Revision #<b id="rev">?</b></span></div>
+    <div class="c1-status" id="status">
+      <span id="statusTxt">No earthquake warnings detected</span>
+      <div class="hb"><div class="tri" id="hbTri"></div>
+        <div class="t s" id="hbS"></div><div class="t m" id="hbM"></div></div>
+    </div>
+    <div class="c1-mag"><span>Magnitude:</span><span class="n m" id="mag">?.?</span><span class="pipe">|</span><span>Depth:</span><span class="n d" id="dep">??</span><span>km</span></div>
+    <div class="c1-desc" id="desc">There are currently no shaking detected on any regions.</div>
+    <div class="c1-time" id="time">Last recorded: ??/??/???? - ??:??:??</div>
+  </div>
+
+  <div class="card2" id="card2">
+    <div class="c2-title">Detected Tremors / Observed Int.</div>
+    <div class="c2-body">
+      <div class="maxrow"><div class="lbl">Maximum Intensity</div>
+        <div class="maxwrap" id="maxwrap"><div class="badge">
+          <div style="position:absolute;inset:0" id="maxBg"></div>
+          <div class="tri" id="maxTri"></div>
+          <div class="t s" id="maxS"></div><div class="t m" id="maxM"></div>
+        </div></div>
+      </div>
+      <div id="rows"></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <h2>Shindo Test Slider</h2>
+  <p class="hint">Idle → Forecast (1–2) → Advisory (3–4) → Warning (5-+). Arrow keys work once the slider is focused.</p>
+  <div class="sl"><span class="big num" id="sLbl">0</span><span class="pill" id="pill">IDLE</span><span class="mmi num" id="sMmi">MMI I</span></div>
+  <input type="range" id="slider" min="0" max="9" step="1" value="0">
+  <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5-</span><span>5+</span><span>6-</span><span>6+</span><span>7</span></div>
+  <h3>JMA Shindo</h3><div class="sw" id="lgS"></div>
+  <h3>MMI / SI (I–X)</h3><div class="sw" id="lgM"></div>
+</div>
+
+<script>
+var SL=["0","1","2","3","4","5-","5+","6-","6+","7"];
+var SC=["#4A4A4A","#0015FF","#00FFFF","#09FF00","#FFFF00","#FF9900","#FF6200","#FF0004","#A80060","#7A00B8"];
+var ML=["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+var MC=["#D6D6D6","#A2E0FF","#2EC5FF","#14B8A0","#00FF00","#FFFF00","#FFC800","#FF6200","#FF0000","#B0007A"];
+var sDark=[0,0,1,1,1,1,0,0,0,0];           // black text on light shindo colors
+var TIER=["idle","forecast","forecast","advisory","advisory","warning","warning","warning","warning","warning"];
+var OFF=[0,1,2,2,3,4];                      // test regions: A..F step down from the max
+var $=function(id){return document.getElementById(id)};
+
+function sHTML(l){var d=l.charAt(0),s=l.charAt(1);
+  return '<span class="dg">'+d+'</span>'+(s?'<span class="sg">'+(s==='-'?'−':s)+'</span>':'')}
+function paintBadge(s,m,bg,tri,i){
+  bg.style.background=SC[i];
+  tri.style.background=MC[i];
+  s.innerHTML=sHTML(SL[i]);s.style.color=sDark[i]?'#000':'#fff';
+  m.textContent=ML[i];m.style.color=(i===9)?'#fff':'#000';
+  m.className='t m'+(ML[i].length>=3?' sm':'');
+}
+
+function render(){
+  var i=+$('slider').value,tier=TIER[i],c=$('card1');
+  c.dataset.tier=tier;
+  $('sLbl').innerHTML=sHTML(SL[i]);$('sMmi').textContent='MMI '+ML[i];
+  var pill=$('pill');
+  var pm={idle:['IDLE','#5b6570','#fff'],forecast:['FORECAST','#0015FF','#fff'],advisory:['ADVISORY','#F2C300','#0b0f14'],warning:['WARNING','#FF0004','#fff']}[tier];
+  pill.textContent=pm[0];pill.style.background=pm[1];pill.style.color=pm[2];
+
+  if(tier==='idle'){
+    $('mode').textContent='(???)';$('rev').textContent='?';
+    $('statusTxt').textContent='No earthquake warnings detected';
+    $('mag').textContent='?.?';$('dep').textContent='??';
+    $('desc').textContent='There are currently no shaking detected on any regions.';
+    $('time').textContent='Last recorded: ??/??/???? - ??:??:??';
+    c.style.removeProperty('--sc');
+    $('hbTri').style.background='';$('hbS').innerHTML='';$('hbM').textContent='';$('hbM').className='t m';
+    $('maxwrap').style.filter='';$('maxBg').style.background='';$('maxTri').style.background='';
+    $('card2').classList.remove('show');
+    return;
+  }
+  var name={forecast:'Forecast',advisory:'Advisory',warning:'Warning'}[tier];
+  $('mode').textContent='('+name+')';$('rev').textContent=i+3;
+  $('statusTxt').textContent='Region A';
+  c.style.setProperty('--sc',SC[i]);
+  $('mag').textContent=(3.5+i*.5).toFixed(1);$('dep').textContent=10;
+  $('desc').textContent={
+    forecast:'Earthquake forecast has been announced in Region A: Please be on alert for weak/light shaking.',
+    advisory:'Earthquake advisory has been announced in Region A: Please stay cautious of moderate shaking.',
+    warning:'Severe shaking is expected in Region A! Keep away from fragile buildings, objects, or debris that may fall over.'}[tier];
+  $('time').textContent='Last recorded: 9/23/2026 - 12:00:00';
+
+  // header corner badge
+  var hs=$('hbS'),hm=$('hbM');
+  hs.innerHTML=sHTML(SL[i]);hs.style.color=sDark[i]?'#000':'#fff';
+  hm.textContent=ML[i];hm.style.color=(i===9)?'#fff':'#000';hm.className='t m'+(ML[i].length>=3?' sm':'');
+  $('hbTri').style.background=MC[i];
+
+  // max intensity badge + glow (0 0 6 blur, shindo colour)
+  $('card2').classList.add('show');
+  paintBadge($('maxS'),$('maxM'),$('maxBg'),$('maxTri'),i);
+  $('maxwrap').style.filter='drop-shadow(0 0 6px '+SC[i]+')';
+
+  var h='';
+  for(var r=0;r<6;r++){
+    var k=Math.max(0,i-OFF[r]);
+    h+='<div class="rrow"><div class="rtile num" style="background:'+SC[k]+';color:'+(sDark[k]?'#000':'#fff')+'">'+sHTML(SL[k])+'</div><div class="rname">Region '+String.fromCharCode(65+r)+'</div></div>';
+  }
+  $('rows').innerHTML=h;
+}
+
+function legend(el,L,C){L.forEach(function(l,k){var d=document.createElement('div');d.innerHTML='<i style="background:'+C[k]+'"></i>'+l;el.appendChild(d)})}
+legend($('lgS'),SL,SC);legend($('lgM'),ML,MC);
+$('slider').style.background='linear-gradient(to right,'+SC.join(',')+')';
+$('slider').addEventListener('input',render);
+render();
+</script>
+</body>
+</html>
