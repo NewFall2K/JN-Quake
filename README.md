@@ -1,10 +1,11 @@
-# JN-Quake
+# JN-Quake - v0.3.6-beta-2
 a web to track real-time earthquake detections in Japan
 
 ## current features
 *   interactive map (using leaflet.js)
-*   epic neon UIs (work in progress)
-*   live data polling (updates every 15 seconds for now, but will update in the future)
+*   epic UIs
+*   live data polling
+*   and some others
 
 ## built with?
 *   **Frontend:** HTML5, CSS3, Vanilla JavaScript
@@ -12,8 +13,13 @@ a web to track real-time earthquake detections in Japan
 *   **Map Tiles:** Esri World Dark Gray Canvas
 *   **API Data:** [Wolfx API](https://wolfx.jp/) (JMA Earthquake Data)
 
-## demo
-enjoy lol: [link](https://NewFall2K.github.io/JN-Quake/)
-
 ## inspirations
 * https://github.com/lukemattle/webquake
+* https://github.com/ingen084/KyoshinEewViewerIngen
+
+## credits
+* JMA (original information)
+* ingen084 [observation point coordinates](https://github.com/ingen084/kyoshin-monitor-observation-points)
+* P2PQuake (tsunami / intensity information) (will renew the tsunami UIs later)
+* t0729, JQuake (heavily inspired to make this one possible)
+* and so many others...
